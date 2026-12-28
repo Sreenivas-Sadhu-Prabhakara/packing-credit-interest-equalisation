@@ -1,0 +1,14 @@
+# the built binary
+/packing-credit-interest-equalisation
+/packing-credit-interest-equalisation.exe
+
+# the book: somebody's bank borrowings, never commit it
+*-data.json
+*-data.json.tmp-*
+subvention-working-*.csv
+
+.tmp/
+.DS_Store
+*.swp
+.idea/
+.vscode/

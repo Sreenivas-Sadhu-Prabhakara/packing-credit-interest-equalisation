@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Packing Credit &amp; Interest Subvention Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Packing Credit Tracker <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your book is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Export finance · India</p>
+    <h1>Packing credit, liquidation and interest subvention tracker</h1>
+    <p class="lede">Record each packing-credit or post-shipment drawing against its order or LC. See the drawing power left on each order and every liquidation due date. Match export proceeds to the advance they repay, and work out the interest subvention due on rupee export credit, account by account and month by month.</p>
+    <div class="who">
+      <span class="pill">Small exporters on pre- and post-shipment credit</span>
+      <span class="pill reg">DGFT TN 20/2025-26 · RBI Trade Relief Directions 2026</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="asof">As of <span class="hint">today, or any earlier or later day</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+    <p class="hint" id="draft-line"></p>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="position" aria-pressed="true">Position</button>
+    <button type="button" data-tab="claim" aria-pressed="false">Subvention claim</button>
+    <button type="button" data-tab="record" aria-pressed="false">Record</button>
+    <button type="button" data-tab="log" aria-pressed="false">Log</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; rules</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- position -->
+  <section class="card panel" id="panel-position">
+    <h2>Where every advance stands</h2>
+    <div id="warnings"></div>
+    <h3 class="sub">Drawings</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="drawings-table">
+        <thead><tr><th>#</th><th>Status</th><th>Order</th><th>Account</th><th>Disbursed</th><th class="num">Amount</th><th>Due</th><th class="num">Outstanding</th><th>Repaid by</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="drawings-empty" hidden>No drawings yet. Add an account under Settings, then record an order and its drawings under Record.</p>
+    <p class="note">The due date is the disbursal date plus the credit period you typed from the sanction letter. A drawing repaid on its due date is on time. Past the due date your bank may charge its ordinary rate, from a date its sanction letter sets. This tool flags the drawing but does not price that interest.</p>
+
+    <h3 class="sub">Drawing power on each order</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="orders-table">
+        <thead><tr><th>Order</th><th>HS</th><th>Drawing power</th><th class="num">Drawn (INR)</th><th class="num">Headroom (INR)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">Headroom counts every rupee drawn against the order as packing credit, whether or not it has been repaid since. A foreign-currency drawing counts at the rupee equivalent on the bank's advice. Your bank may work on outstandings and give back headroom as you repay. This tool does not, so it never shows more headroom than you have.</p>
+
+    <h3 class="sub">Liquidations</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="liq-table">
+        <thead><tr><th>#</th><th>Date</th><th>Order</th><th>Kind</th><th>Reference</th><th class="num">Amount</th><th class="num">Applied</th><th class="num">Not applied</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">How money is matched (this tool's convention): a liquidation repays drawings on the same order, of the stage and currency it names, that were disbursed on or before its date. A drawing you name goes first, then the oldest. Money left over is shown as not applied. It is never moved to another order.</p>
+  </section>
+
+  <!-- claim -->
+  <section class="card panel" id="panel-claim" hidden>
+    <h2>Interest subvention on rupee export credit</h2>
+    <div id="claim-stamp"></div>
+    <div id="claim-years"></div>
+    <h3 class="sub">By account and month</h3>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="claim-accounts">
+        <thead><tr><th>Month</th><th>Account</th><th>Stage</th><th>UIN</th><th class="num">Accrued</th><th class="num">Within cap</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3 class="sub">Each drawing</h3>
+    <div id="claim-drawings"></div>
+    <div class="btnrow">
+      <a class="btn ghost" id="claim-csv" href="api/claim.csv">Download the working (CSV)</a>
+      <button class="btn ghost" type="button" id="claim-print">Print it</button>
+    </div>
+    <ul class="basis-list" id="claim-basis"></ul>
+  </section>
+
+  <!-- record -->
+  <section class="card panel" id="panel-record" hidden>
+    <h2>Record an entry</h2>
+    <p class="hint">Nothing here is edited or deleted later. A mistake is put right by a correction or a void from the Log, which keeps the original and the reason. Dates are what you assert. The time each entry was saved is recorded separately.</p>
+    <div class="seg" role="group" aria-label="What to record">
+      <button type="button" data-form="order" aria-pressed="true">An order or LC</button>
+      <button type="button" data-form="drawing" aria-pressed="false">A drawing</button>
+      <button type="button" data-form="liquidation" aria-pressed="false">A liquidation</button>
+    </div>
+
+    <div class="correcting" id="correcting" hidden>
+      <p><strong id="correcting-what"></strong> The original stays in the log, marked as superseded.</p>
+      <div class="field">
+        <label for="c-reason">Why it is being corrected</label>
+        <div class="inp"><input type="text" id="c-reason" placeholder="Value typed wrong; bank advice says otherwise"></div>
+      </div>
+      <button class="btn ghost" type="button" id="c-cancel">Stop correcting</button>
+    </div>
+
+    <form id="form-order" class="entry-form" autocomplete="off">
+      <h3 class="sub">Order or LC</h3>
+      <div class="row2">
+        <div class="field"><label for="o-ref">Order or LC reference</label><div class="inp"><input type="text" id="o-ref" required placeholder="PO/2026/014"></div></div>
+        <div class="field"><label for="o-date">Order or LC date</label><div class="inp"><input type="date" id="o-date" required></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="o-buyer">Buyer <span class="hint">optional</span></label><div class="inp"><input type="text" id="o-buyer"></div></div>
+        <div class="field"><label for="o-lc">LC number <span class="hint">optional</span></label><div class="inp"><input type="text" id="o-lc"></div></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="o-currency">Currency</label><div class="inp"><input type="text" id="o-currency" required maxlength="3" placeholder="USD"></div></div>
+        <div class="field"><label for="o-value">Order value <span class="hint">in that currency</span></label><div class="inp"><input type="text" id="o-value" inputmode="decimal" required placeholder="48,500.00"></div></div>
+        <div class="field"><label for="o-hs">HS code <span class="hint">six digits</span></label><div class="inp"><input type="text" id="o-hs" required inputmode="numeric" placeholder="6109.10"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="o-dp">Rupee value for drawing power <span class="hint">from your bank, for a foreign-currency order</span></label><div class="inp has-pre"><span class="pre">₹</span><input type="text" id="o-dp" inputmode="decimal" placeholder="40,25,500"></div></div>
+        <div class="field"><label for="o-margin">Margin the bank keeps <span class="hint">from the sanction letter</span></label><div class="inp has-suf"><input type="text" id="o-margin" required inputmode="decimal" placeholder="10"><span class="suf">%</span></div></div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the order</button></div>
+    </form>
+
+    <form id="form-drawing" class="entry-form" autocomplete="off" hidden>
+      <h3 class="sub">Drawing (disbursal)</h3>
+      <div class="row2">
+        <div class="field"><label for="d-order">Against order</label><select id="d-order" required></select></div>
+        <div class="field"><label for="d-account">From account</label><select id="d-account" required></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="d-date">Disbursed on</label><div class="inp"><input type="date" id="d-date" required></div></div>
+        <div class="field"><label for="d-currency">Currency <span class="hint">INR, or the order's for PCFC</span></label><select id="d-currency"></select></div>
+        <div class="field"><label for="d-amount">Amount</label><div class="inp"><input type="text" id="d-amount" inputmode="decimal" required placeholder="7,50,000"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field" id="d-inr-field"><label for="d-inr">Rupee equivalent <span class="hint">from the bank's advice, for PCFC</span></label><div class="inp has-pre"><span class="pre">₹</span><input type="text" id="d-inr" inputmode="decimal"></div></div>
+        <div class="field"><label for="d-period">Credit period <span class="hint">days, from the sanction letter</span></label><div class="inp has-suf"><input type="text" id="d-period" inputmode="numeric" required placeholder="180"><span class="suf">days</span></div></div>
+      </div>
+      <div class="toggles">
+        <label for="d-enhanced"><input type="checkbox" id="d-enhanced"> The bank granted the enhanced period (up to 450 days, only for credit disbursed up to 30 June 2026)</label>
+      </div>
+      <div class="field"><label for="d-ref">Bank reference <span class="hint">optional</span></label><div class="inp"><input type="text" id="d-ref"></div></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the drawing</button></div>
+    </form>
+
+    <form id="form-liquidation" class="entry-form" autocomplete="off" hidden>
+      <h3 class="sub">Liquidation</h3>
+      <div class="row2">
+        <div class="field"><label for="l-order">Proceeds or bill of order</label><select id="l-order" required></select></div>
+        <div class="field"><label for="l-stage">It repays</label>
+          <select id="l-stage"><option value="pre">Packing credit (pre-shipment)</option><option value="post">Post-shipment credit</option></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="l-date">On</label><div class="inp"><input type="date" id="l-date" required></div></div>
+        <div class="field"><label for="l-currency">Currency</label><div class="inp"><input type="text" id="l-currency" required maxlength="3" placeholder="INR"></div></div>
+        <div class="field"><label for="l-amount">Amount</label><div class="inp"><input type="text" id="l-amount" inputmode="decimal" required placeholder="7,50,000"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="l-kind">Where the money came from</label><select id="l-kind" required></select></div>
+        <div class="field"><label for="l-ref">BRC/eBRC or bank reference</label><div class="inp"><input type="text" id="l-ref"></div></div>
+      </div>
+      <div class="field"><label for="l-target">Repay this drawing first <span class="hint">optional; otherwise the oldest</span></label><select id="l-target"></select></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save the liquidation</button></div>
+    </form>
+
+    <div id="consequences" hidden></div>
+  </section>
+
+  <!-- log -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>The log</h2>
+    <p class="hint">Every entry ever saved, oldest first. Corrections and voids are entries too. What they replace stays here, struck through.</p>
+    <form class="void-form" id="void-form" hidden>
+      <p><strong id="void-what"></strong></p>
+      <div class="field"><label for="v-reason">Why it is being withdrawn</label><div class="inp"><input type="text" id="v-reason" required placeholder="Entered twice"></div></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Void it</button><button class="btn ghost" type="button" id="v-cancel">Keep it</button></div>
+    </form>
+    <div class="tablewrap" tabindex="0">
+      <table class="breakdown stack" id="log-table">
+        <thead><tr><th>#</th><th>Saved</th><th>Kind</th><th>What</th><th>State</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="log-empty" hidden>Nothing recorded yet.</p>
+  </section>
+
+  <!-- settings -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings and rules</h2>
+
+    <h3 class="sub">Exporter</h3>
+    <div class="field"><label for="s-name">Exporter name <span class="hint">optional, for printouts</span></label><div class="inp"><input type="text" id="s-name"></div></div>
+    <div class="toggles">
+      <label for="s-msme"><input type="checkbox" id="s-msme"> We are a micro, small or medium enterprise (manufacturer or merchant exporter) with a valid IEC and Udyam registration</label>
+    </div>
+
+    <h3 class="sub">Accounts</h3>
+    <p class="hint">One per export-credit account at a bank. The UIN is separate for each bank, for pre- and post-shipment credit, and for each financial year. Do not type full account numbers: a label is enough.</p>
+    <div id="accounts-list"></div>
+    <form id="account-form" autocomplete="off">
+      <div class="row3">
+        <div class="field"><label for="a-label">Label</label><div class="inp"><input type="text" id="a-label" required placeholder="PC account, branch"></div></div>
+        <div class="field"><label for="a-bank">Bank</label><div class="inp"><input type="text" id="a-bank" required></div></div>
+        <div class="field"><label for="a-stage">Carries</label><select id="a-stage"><option value="pre">Packing credit (pre-shipment)</option><option value="post">Post-shipment credit</option></select></div>
+      </div>
+      <input type="hidden" id="a-id">
+      <div class="btnrow"><button class="btn ghost" type="submit">Save the account</button></div>
+    </form>
+
+    <h3 class="sub">UINs from the DGFT portal</h3>
+    <div id="uins-list"></div>
+    <form id="uin-form" autocomplete="off">
+      <div class="row2">
+        <div class="field"><label for="u-account">Account</label><select id="u-account"></select></div>
+        <div class="field"><label for="u-fy">Financial year</label><select id="u-fy"></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="u-uin">UIN</label><div class="inp"><input type="text" id="u-uin" required></div></div>
+        <div class="field"><label for="u-date">Generated on</label><div class="inp"><input type="date" id="u-date" required></div></div>
+      </div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save the UIN</button></div>
+    </form>
+
+    <h3 class="sub">Statutory figures</h3>
+    <p class="hint">Every figure the subvention working depends on, with where it came from. Tick a figure only after you have checked it against the current notification. Changing a figure clears its tick. Until every figure is ticked, the claim is marked DRAFT.</p>
+    <div id="rates"></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="rate-add">Add a rate row</button></div>
+    <div class="row2">
+      <div class="field"><label for="r-cap">Yearly cap per exporter (IEC)</label><div class="inp has-pre"><span class="pre">₹</span><input type="text" id="r-cap" inputmode="decimal"></div></div>
+      <div class="field"><label for="r-capok" class="chk"><input type="checkbox" id="r-capok"> Checked</label><p class="src" id="r-capsrc"></p></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="r-uinwin">UIN within, after disbursal</label><div class="inp has-suf"><input type="text" id="r-uinwin" inputmode="numeric"><span class="suf">days</span></div></div>
+      <div class="field"><label for="r-uinfirst">FY 2025-26 credit: UIN by</label><div class="inp"><input type="date" id="r-uinfirst"></div></div>
+      <div class="field"><label for="r-uinok" class="chk"><input type="checkbox" id="r-uinok"> Checked</label><p class="src" id="r-uinsrc"></p></div>
+    </div>
+    <div class="row3">
+      <div class="field"><label for="r-enh">Enhanced credit period</label><div class="inp has-suf"><input type="text" id="r-enh" inputmode="numeric"><span class="suf">days</span></div></div>
+      <div class="field"><label for="r-enhlast">Only for credit disbursed up to</label><div class="inp"><input type="date" id="r-enhlast"></div></div>
+      <div class="field"><label for="r-enhok" class="chk"><input type="checkbox" id="r-enhok"> Checked</label><p class="src" id="r-enhsrc"></p></div>
+    </div>
+
+    <h3 class="sub">Your bank's terms and this tool's conventions</h3>
+    <div class="row2">
+      <div class="field"><label for="r-ordmax">Longest credit period on new credit <span class="hint">from your sanction letter; leave empty if unknown</span></label><div class="inp has-suf"><input type="text" id="r-ordmax" inputmode="numeric"><span class="suf">days</span></div></div>
+      <div class="field"><label for="r-warn">Warn this many days before a due date <span class="hint">this tool's convention</span></label><div class="inp has-suf"><input type="text" id="r-warn" inputmode="numeric"><span class="suf">days</span></div></div>
+    </div>
+    <p class="note">This tool found no verified ordinary maximum period for packing credit disbursed after 30 June 2026, so it ships none. Type the one in your sanction letter. Until you do, each drawing carries a note that its period was not checked.</p>
+    <div class="toggles">
+      <label for="r-pastdue"><input type="checkbox" id="r-pastdue"> Count subvention for days a drawing is outstanding past its due date <span class="hint">off by default; the trade notice does not say. Check current rules</span></label>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="settings-save">Save settings and rules</button></div>
+
+    <h3 class="sub">Positive list of HS codes</h3>
+    <p class="hint" id="hs-status"></p>
+    <p class="hint">Subvention is available only on credit for exports under a notified list of six-digit HS lines. The list shipped with this tool is the one published with DGFT Trade Notice 20/2025-26 on 2 January 2026: 4,185 numbered lines, although its heading says 4,139. The list is reviewed from time to time, and this tool has not checked later amendments. Load it, or paste your own current list.</p>
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="hs-dgft">Load the 2 January 2026 DGFT list</button>
+      <button class="btn ghost" type="button" id="hs-clear">Clear the list</button>
+    </div>
+    <div class="field"><label for="hs-codes">Or paste six-digit codes <span class="hint">separated by commas or new lines; replaces the list</span></label><textarea id="hs-codes" rows="3"></textarea></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="hs-save">Replace the list with these</button></div>
+
+    <h3 class="sub">What settings have changed</h3>
+    <div class="tablewrap" tabindex="0"><ul class="history" id="history"></ul></div>
+
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">One JSON file, readable only by your own user account on this machine. Back it up by copying it. Nothing is ever sent anywhere.</p>
+    <pre tabindex="0" id="data-file-full"></pre>
+
+    <h3 class="sub">Other jobs, other tools</h3>
+    <p class="hint">The deadline for export proceeds to come in under FEMA (9 or 12 months), and the EDPMS and eBRC follow-up, are handled by a sibling tool. This one tracks the bank advance those proceeds repay. Plain text, to copy into your browser.</p>
+    <pre tabindex="0">Export Proceeds Radar (EDPMS/eBRC)
+  https://sreenivas-sadhu-prabhakara.github.io/export-proceeds-radar-edpms-ebrc/
+LC Discrepancy Pre-Checker (UCP 600)
+  https://sreenivas-sadhu-prabhakara.github.io/lc-discrepancy-pre-checker-ucp/
+HS &amp; AHTN Code Finder
+  https://sreenivas-sadhu-prabhakara.github.io/hs-ahtn-code-finder/</pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your book stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
