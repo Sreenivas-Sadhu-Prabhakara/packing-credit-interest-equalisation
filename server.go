@@ -96,9 +96,19 @@ func (s *Server) handleClaim(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	var out credit.Claim
-	s.store.Read(func(b *credit.Book) { out = credit.ComputeClaim(b, asOf) })
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, s.claim(asOf))
+}
+
+// claim works out the claim on asOf. A day still to come is counted as if
+// nothing is repaid before it, so such a claim is a projection: DRAFT.
+func (s *Server) claim(asOf credit.Day) credit.Claim {
+	var c credit.Claim
+	s.store.Read(func(b *credit.Book) { c = credit.ComputeClaim(b, asOf) })
+	if today := s.today(); asOf > today {
+		c.Draft = true
+		c.DraftReasons = append(c.DraftReasons, fmt.Sprintf("the as-of date %s is after today (%s): the days still to come are counted as if nothing is repaid before then", asOf, today))
+	}
+	return c
 }
 
 func (s *Server) handleClaimCSV(w http.ResponseWriter, r *http.Request) {
@@ -107,8 +117,7 @@ func (s *Server) handleClaimCSV(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	var c credit.Claim
-	s.store.Read(func(b *credit.Book) { c = credit.ComputeClaim(b, asOf) })
+	c := s.claim(asOf)
 	name := "subvention-working-" + asOf.String()
 	if c.Draft {
 		name += "-DRAFT"

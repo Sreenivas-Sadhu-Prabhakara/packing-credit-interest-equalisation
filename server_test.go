@@ -126,7 +126,9 @@ func TestSettingsReconfirmAndHistory(t *testing.T) {
 
 func TestDamagedFileRefused(t *testing.T) {
 	dir := t.TempDir()
-	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"settings":{`, "edited.json": `{"entries":[{"seq":2,"kind":"void","supersedes":1}]}`} {
+	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"settings":{`, "edited.json": `{"entries":[{"seq":2,"kind":"void","supersedes":1}]}`,
+		// Review fix: these opened as an empty book, and the first save overwrote them.
+		"foreign.json": `{"jobs":[{"id":1}],"settings":{"theme":"dark"}}`, "null.json": `null`, "bare.json": `{}`} {
 		p := filepath.Join(dir, name)
 		_ = os.WriteFile(p, []byte(content), 0o600)
 		if _, err := OpenStore(p); err == nil {
@@ -169,5 +171,21 @@ func TestOwnDueStatusDoesNotGate(t *testing.T) {
 	fix := map[string]any{"kind": "drawing", "supersedes": 3, "reason": "period is 20 days", "drawing": map[string]any{"order": 1, "account": "A1", "date": "2026-06-01", "currency": "INR", "amount": "1,000", "periodDays": "20"}}
 	if code, _, raw := call(t, s, "POST", "/api/entry", fix); code != 409 {
 		t.Fatal(code, raw)
+	}
+}
+
+// Review fix: a claim as of a later day counted days still to come as if
+// nothing were repaid, and was stamped a working sheet, not DRAFT.
+func TestFutureAsOfClaimIsDraft(t *testing.T) {
+	s := testServer(t, filepath.Join(t.TempDir(), "d.json")) // today is 2026-06-30
+	_, out, _ := call(t, s, "GET", "/api/claim?asOf=2026-09-30", nil)
+	reasons, _ := json.Marshal(out["draftReasons"])
+	if out["draft"] != true || !strings.Contains(string(reasons), "after today") {
+		t.Fatalf("%v", out)
+	}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest("GET", "/api/claim.csv?asOf=2026-09-30", nil))
+	if !strings.Contains(rec.Header().Get("Content-Disposition"), "DRAFT") || !strings.Contains(rec.Body.String(), "after today") {
+		t.Fatal(rec.Header().Get("Content-Disposition"), rec.Body.String())
 	}
 }

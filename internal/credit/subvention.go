@@ -130,6 +130,7 @@ func ComputeClaim(b *Book, asOf Day) Claim {
 	days := map[Day][]dayItem{}
 	usedRates := map[int]bool{}
 	anyEnhanced := false
+	unchecked := 0 // counted drawings whose period nothing was checked against
 
 	for _, v := range pos.Drawings {
 		ov := Order{}
@@ -163,6 +164,9 @@ func ComputeClaim(b *Book, asOf Day) Claim {
 		excluded := map[string]int{}
 		if len(dc.NotCounted) == 0 {
 			dc.Counted = true
+			if !v.Drawing.Enhanced && r.OrdinaryMaxDays == 0 {
+				unchecked++
+			}
 			due := MustDay(v.Due)
 			carried := false
 			for d := disb; d <= asOf; d++ {
@@ -349,6 +353,10 @@ func ComputeClaim(b *Book, asOf Day) Claim {
 	}
 	if !r.UINConfirmed {
 		c.DraftReasons = append(c.DraftReasons, "the UIN timing rule is not confirmed (it comes from a secondary report of Trade Notice 13/2026-27)")
+	}
+	if unchecked > 0 {
+		// The due date cuts off the days counted, and credit longer than the bank may allow does not qualify (TN 20/2025-26, HBP X.1(b)).
+		c.DraftReasons = append(c.DraftReasons, fmt.Sprintf("the longest credit period on new credit is not set under Settings, so the period of %d counted drawing(s) was not checked", unchecked))
 	}
 	if anyEnhanced && !r.EnhancedConfirmed {
 		c.DraftReasons = append(c.DraftReasons, "the enhanced 450-day period used on some drawings is not confirmed")

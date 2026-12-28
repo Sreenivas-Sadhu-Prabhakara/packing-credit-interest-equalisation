@@ -72,7 +72,7 @@
     }).then(function (r) {
       position = r[0]; claim = r[1];
       renderPosition(); renderClaim(); renderLog(); renderSettings(); renderFormChoices();
-      byId("draft-line").textContent = claim.draft ? "Subvention figures are DRAFT until every statutory figure is checked (Settings & rules)." : "";
+      byId("draft-line").textContent = claim.draft ? "Subvention figures are DRAFT: the reasons are listed under Subvention claim." : "";
     }).catch(fail);
   }
 
@@ -409,7 +409,12 @@
       uinWindowDays: byId("r-uinwin").value, uinFirstYearDeadline: byId("r-uinfirst").value, uinConfirmed: byId("r-uinok").checked,
       enhancedDays: byId("r-enh").value, enhancedLastDisbursal: byId("r-enhlast").value, enhancedConfirmed: byId("r-enhok").checked,
       ordinaryMaxDays: byId("r-ordmax").value, countPastDue: byId("r-pastdue").checked, warnDays: byId("r-warn").value };
-    api("PUT", "api/settings", body).then(function () { flash("Settings saved. A figure you changed has lost its tick: check it and tick it again.", "ok"); return load(); }).catch(fail);
+    api("PUT", "api/settings", body).then(function (st) {
+      var r = st.book.settings.rules; // the server clears the tick on a changed figure: say so only when it did
+      var lost = (body.capConfirmed && !r.capConfirmed) || (body.uinConfirmed && !r.uinConfirmed) || (body.enhancedConfirmed && !r.enhancedConfirmed) ||
+        rates.some(function (x, i) { return x.confirmed && !(r.rates[i] && r.rates[i].confirmed); });
+      flash(lost ? "Settings saved. A figure you changed has lost its tick: check it and tick it again." : "Settings saved.", "ok"); return load();
+    }).catch(fail);
   }
 
   /* ---------- wiring ---------- */

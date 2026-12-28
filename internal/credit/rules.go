@@ -11,7 +11,7 @@ import (
 // is stamped DRAFT (see Claim.Draft).
 
 const (
-	SrcTN20 = "DGFT Trade Notice No. 20/2025-26, 2 January 2026, Annexure-I para 2 — https://content.dgft.gov.in/Website/dgftprod/fcb26df9-f496-4c26-a4b5-0aaa924d1f39/Trade%20Notice-Interest%20Subvention-signed.pdf"
+	SrcTN20 = "DGFT Trade Notice No. 20/2025-26, 2 January 2026, para 2 — https://content.dgft.gov.in/Website/dgftprod/fcb26df9-f496-4c26-a4b5-0aaa924d1f39/Trade%20Notice-Interest%20Subvention-signed.pdf"
 	SrcTN13 = "DGFT Trade Notice No. 13/2026-27, 14 July 2026, as reported (secondary source) — https://a2ztaxcorp.net/dgft-issues-key-clarifications-on-interest-subvention-support-for-export-credit-under-export-promotion-mission/"
 	SrcRBI  = "RBI (Trade Relief Measures) Directions, 2026 — https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13355"
 )

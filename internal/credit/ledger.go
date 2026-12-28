@@ -285,9 +285,11 @@ func (b *Book) checkOrder(e Entry, live map[int]Entry, today Day) error {
 			return fmt.Errorf("order %q is already recorded as %q (entry %d); correct that one instead of adding it twice", o.Ref, x.Order.Ref, root)
 		}
 	}
-	if _, err := eventDay(o.Date, today); err != nil {
+	od, err := eventDay(o.Date, today)
+	if err != nil {
 		return fmt.Errorf("order date: %w", err)
 	}
+	o.Date = od.String() // replay compares and sorts dates as text
 	if !currencyRe.MatchString(o.Currency) {
 		return fmt.Errorf("%q is not a three-letter currency code such as INR or USD", o.Currency)
 	}
@@ -342,6 +344,7 @@ func (b *Book) checkDrawing(e Entry, live map[int]Entry, today Day) error {
 	if err != nil {
 		return fmt.Errorf("disbursal date: %w", err)
 	}
+	d.Date = day.String()
 	if d.Currency != "INR" && d.Currency != o.Currency {
 		return fmt.Errorf("a drawing against a %s order is in INR or %s, not %s", o.Currency, o.Currency, d.Currency)
 	}
@@ -379,9 +382,11 @@ func (b *Book) checkLiquidation(e Entry, live map[int]Entry, today Day) error {
 	if _, ok := liveOrder(live, l.Order); !ok {
 		return fmt.Errorf("choose the order whose export proceeds or bill this is")
 	}
-	if _, err := eventDay(l.Date, today); err != nil {
+	ld, err := eventDay(l.Date, today)
+	if err != nil {
 		return fmt.Errorf("liquidation date: %w", err)
 	}
+	l.Date = ld.String()
 	if l.Stage != "pre" && l.Stage != "post" {
 		return fmt.Errorf("say whether this repays packing credit (pre-shipment) or post-shipment credit")
 	}
@@ -461,9 +466,18 @@ func (b *Book) PutUIN(u UIN, today Day) error {
 	if u.FY < 2025 || u.FY > 2100 {
 		return fmt.Errorf("choose the financial year the UIN is for")
 	}
-	if g.FY() > u.FY {
-		return fmt.Errorf("a UIN generated on %s cannot be for FY %s, which had ended", g.Human(), FYLabel(u.FY))
+	// A year's UIN may come after the year ends: FY 2025-26 credit had until
+	// the first-year deadline (31 May 2026), later years have the window after
+	// a disbursal on 31 March.
+	r := b.Settings.Rules
+	latest := MustDay(fmt.Sprintf("%d-03-31", u.FY+1)) + Day(r.UINWindowDays)
+	if first, err := ParseDay(r.UINFirstYearDeadline); err == nil && u.FY == FirstSchemeFY && first > latest {
+		latest = first
 	}
+	if g > latest {
+		return fmt.Errorf("a UIN generated on %s is too late for FY %s credit: the latest that could count is %s", g.Human(), FYLabel(u.FY), latest.Human())
+	}
+	u.GeneratedOn = g.String()
 	for i, x := range b.Settings.UINs {
 		if x.Account == u.Account && x.FY == u.FY {
 			b.Settings.UINs[i] = u

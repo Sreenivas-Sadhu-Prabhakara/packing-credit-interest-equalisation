@@ -85,10 +85,19 @@ func Replay(b *Book, asOf Day) Position {
 
 	orders := map[int]*OrderView{}
 	var orderRoots, drawRoots, liqRoots []int
+	drawnOn := map[int]bool{} // orders with a drawing by asOf: a running-account drawing can precede its order's date
+	for _, e := range live {
+		if e.Drawing == nil {
+			continue
+		}
+		if d, err := ParseDay(e.Drawing.Date); err == nil && d <= asOf {
+			drawnOn[e.Drawing.Order] = true
+		}
+	}
 	for root, e := range live {
 		switch {
 		case e.Order != nil:
-			if d, err := ParseDay(e.Order.Date); err == nil && d <= asOf {
+			if d, err := ParseDay(e.Order.Date); err == nil && (d <= asOf || drawnOn[root]) {
 				orderRoots = append(orderRoots, root)
 			}
 		case e.Drawing != nil:
@@ -126,7 +135,7 @@ func Replay(b *Book, asOf Day) Position {
 		d := *live[root].Drawing
 		ov, ok := orders[d.Order]
 		if !ok {
-			continue // the order is dated after asOf; Append prevents an order that does not exist
+			continue // Append prevents an order that does not exist
 		}
 		acct, _ := b.Settings.Account(d.Account)
 		due := MustDay(d.Date) + Day(d.PeriodDays)
@@ -134,6 +143,9 @@ func Replay(b *Book, asOf Day) Position {
 			Due: due.String(), OutstandingMn: d.AmountMinor, Applications: []Application{}, Notes: []string{}}
 		if !d.Enhanced && rules.OrdinaryMaxDays == 0 {
 			v.Notes = append(v.Notes, "the ordinary maximum credit period is not set under Settings, so this period was not checked against it")
+		}
+		if !d.Enhanced && rules.OrdinaryMaxDays > 0 && d.PeriodDays > rules.OrdinaryMaxDays { // a maximum set after the drawing was saved
+			pos.Warnings = append(pos.Warnings, Warning{Key: fmt.Sprintf("period:%d", root), Level: "bad", Text: fmt.Sprintf("Drawing %d on order %s has a %d-day period, longer than the %d days set under Settings, and is not marked as the enhanced period. Correct it, or the due date and the subvention counted are wrong.", root, ov.Order.Ref, d.PeriodDays, rules.OrdinaryMaxDays)})
 		}
 		if d.Enhanced {
 			v.Notes = append(v.Notes, fmt.Sprintf("enhanced period granted by the bank (allowed only on credit disbursed up to %s)", MustDay(rules.EnhancedLastDisbursal).Human()))

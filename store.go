@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -47,9 +48,17 @@ func OpenStore(path string) (*Store, error) {
 		// An empty file is a cut-off one, not a new book. Opening it as new would hide the loss.
 		return nil, fmt.Errorf("the data file %s is empty: put your backup copy in its place, or delete the file to start a new book", absolute)
 	}
+	// Another tool's file, or "null", would otherwise open as an empty book and
+	// be overwritten by the first save.
+	var keys map[string]json.RawMessage
+	if json.Unmarshal(raw, &keys) == nil && (keys["settings"] == nil || keys["entries"] == nil) {
+		return nil, fmt.Errorf("the data file %s is not a book this tool wrote (no settings or entries): check the -data path, or put your backup copy in its place", absolute)
+	}
 	loaded := credit.New()
-	if err := json.Unmarshal(raw, loaded); err != nil {
-		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(loaded); err != nil {
+		return nil, fmt.Errorf("the data file %s is not valid JSON for this tool: %w", absolute, err)
 	}
 	loaded.Normalise()
 	if err := loaded.CheckIntegrity(); err != nil {
